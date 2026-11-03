@@ -1,47 +1,72 @@
-// node --test web/  — garante que a versão web segue as mesmas regras da versão Python.
+// node --test web/rules.test.mjs — garante que a versão web segue as mesmas regras da versão Python.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpar, codigoValido, paraNumero, normalizar, EXEMPLO } from "./rules.js";
+import { limpar, config, codigoValido, paraNumero, normalizar, EXEMPLO } from "./rules.js";
 
-const item = (d, e, b = "", p = "") =>
+const item = (d, e, b = "789", p = "1") =>
   ({ "Descrição": d, "Estoque": e, "Código de Barras": b, "Código Plu": p });
 const achar = (res, nome) => res.catalogo.find((i) => i["Descrição"] === nome);
 
-test("estoque positivo fica ativo com canal iFood App", () => {
-  const r = achar(limpar([item("Refri", 10, "789")]), "Refri");
-  assert.equal(r.Status, "Ativo");
-  assert.equal(r.Canal, "iFood App");
-});
-
-test("estoque zero fica inativo", () => {
-  assert.equal(achar(limpar([item("Água", 0, "789")]), "Água").Status, "Inativo");
-});
-
-test("estoque negativo é zerado, inativado e marcado", () => {
-  const r = achar(limpar([item("Cerveja", -3, "789")]), "Cerveja");
-  assert.equal(r.Estoque, 0);
-  assert.equal(r.Status, "Inativo");
-  assert.match(r["Regra aplicada"], /conferir/);
-});
-
-for (const nome of ["TAXA DE ENTREGA", "Vale Presente", "Gelo avulso"]) {
-  test(`serviço inativado e zerado: ${nome}`, () => {
-    const r = achar(limpar([item(nome, 5, "", "9")]), nome);
-    assert.equal(r.Status, "Inativo");
-    assert.equal(r.Estoque, 0);
-  });
-}
-
-for (const nome of ["COPÃO Gin", "Copao Whisky", "copão vodka"]) {
-  test(`removido com ou sem acento: ${nome}`, () => {
-    const res = limpar([item(nome, 8, "", "9")]);
+for (const nome of ["Cigarro Box 20un", "CIGARROS MAÇO", "Charuto Cubano", "Fumo de Rolo",
+  "Vape Descartável Menta", "Cigarro Eletrônico Pod", "Narguilé Pequeno", "Ignite V50", "Tabaco para Enrolar"]) {
+  test(`proibido pelo iFood: ${nome}`, () => {
+    const res = limpar([item(nome, 10)]);
     assert.equal(res.catalogo.length, 0);
-    assert.equal(res.removidos.length, 1);
+    assert.equal(res.proibidos.length, 1);
   });
 }
 
-test("palavra-chave não casa dentro de outra palavra", () => {
-  assert.equal(achar(limpar([item("Vinho Valentim", 6, "789")]), "Vinho Valentim").Status, "Ativo");
+for (const nome of ["Seda Slim 50 Folhas", "SEDAS KING SIZE", "Piteira de Papel", "Filtro Slim 150un"]) {
+  test(`acessório para revisar: ${nome}`, () => {
+    const r = achar(limpar([item(nome, 25)]), nome);
+    assert.equal(r.Status, "Inativo");
+    assert.equal(r.Estoque, 25);
+    assert.match(r["Regra aplicada"], /revisar/);
+  });
+}
+
+for (const nome of ["Filtro para Cigarro 100un", "Carvão para Narguilé 1kg"]) {
+  test(`acessório com palavra proibida no nome vai para revisar: ${nome}`, () => {
+    const res = limpar([item(nome, 7)]);
+    assert.equal(res.proibidos.length, 0);
+    assert.match(achar(res, nome)["Regra aplicada"], /revisar/);
+  });
+}
+
+test("kit com acessório e cigarro continua proibido", () => {
+  assert.equal(limpar([item("Kit Seda e Cigarro", 2)]).proibidos.length, 1);
+});
+
+for (const nome of ["Shampoo Seda 325ml", "Chocolate Cigarrinho", "Filtro de Café 103",
+  "Essência de Baunilha", "Isqueiro Grande"]) {
+  test(`produto comum continua ativo: ${nome}`, () => {
+    assert.equal(achar(limpar([item(nome, 5)]), nome).Status, "Ativo");
+  });
+}
+
+test("extras acrescentam às listas padrão", () => {
+  const res = limpar([item("Pod Menta", 3), item("Seda Dental", 3), item("Cigarro Box", 3)],
+    config({ extra_proibidas: ["POD"], extra_excecoes: ["SEDA DENTAL"] }));
+  assert.deepEqual(res.proibidos.map((i) => i["Descrição"]).sort(), ["Cigarro Box", "Pod Menta"]);
+  assert.equal(achar(res, "Seda Dental").Status, "Ativo");
+});
+
+test("sem perfil, nada é removido pela loja; com perfil, COPÃO sai", () => {
+  assert.equal(achar(limpar([item("COPÃO Gin", 8)]), "COPÃO Gin").Status, "Ativo");
+  const res = limpar([item("copão vodka", 8)], config({ palavras_remover: ["COPÃO"] }));
+  assert.equal(res.removidos.length, 1);
+});
+
+test("estoque e itens de serviço", () => {
+  const res = limpar([item("Refri", 10), item("Água", 0), item("Cerveja", -3), item("TAXA DE ENTREGA", 5),
+    item("Vinho Valentim", 6)]);
+  assert.equal(achar(res, "Refri").Status, "Ativo");
+  assert.equal(achar(res, "Refri").Canal, "iFood App");
+  assert.equal(achar(res, "Água").Status, "Inativo");
+  assert.equal(achar(res, "Cerveja").Estoque, 0);
+  assert.match(achar(res, "Cerveja")["Regra aplicada"], /conferir/);
+  assert.equal(achar(res, "TAXA DE ENTREGA").Estoque, 0);
+  assert.equal(achar(res, "Vinho Valentim").Status, "Ativo");
 });
 
 test("sem código de barras usa PLU", () => {
@@ -54,19 +79,28 @@ test("colunas obrigatórias ausentes geram erro", () => {
   assert.throws(() => limpar([{ Produto: "x" }]));
 });
 
-test("códigos e números", () => {
+test("códigos, números e normalização", () => {
   assert.equal(codigoValido("7891234567890.0"), "7891234567890");
   assert.equal(codigoValido("7.89E+12"), null);
   assert.equal(codigoValido("000"), null);
   assert.equal(paraNumero("1.234,5"), 1234.5);
   assert.equal(paraNumero("abc"), 0);
-  assert.equal(normalizar("  Copão "), "COPAO");
+  assert.equal(normalizar("  Copão   Gin "), "COPAO GIN");
 });
 
-test("exemplo gera o mesmo resumo da versão Python", () => {
-  assert.deepEqual(limpar(EXEMPLO).resumo, {
-    "Total lido": 13, "Ativos": 5, "Inativados por estoque zero": 2,
-    "Estoque negativo (conferir)": 1, "Itens de serviço inativados": 3, "Removidos": 2,
-    "Código PLU no lugar do de barras": 6, "Sem nenhum código": 1,
+// Valores conferidos rodando a versão Python (ifood-cleaner) no mesmo exemplo
+const RESUMO_GERAL = {
+  "Total lido": 20, "Ativos": 9, "Inativados por estoque zero": 2, "Estoque negativo (conferir)": 1,
+  "Itens de serviço inativados": 3, "Acessórios para revisar": 2, "Proibidos pelo iFood": 3,
+  "Removidos pela loja": 0, "Código PLU no lugar do de barras": 9, "Sem nenhum código": 1,
+};
+
+test("exemplo gera o mesmo resumo da versão Python, sem perfil", () => {
+  assert.deepEqual(limpar(EXEMPLO).resumo, RESUMO_GERAL);
+});
+
+test("exemplo gera o mesmo resumo da versão Python, com o perfil de conveniência", () => {
+  assert.deepEqual(limpar(EXEMPLO, config({ palavras_remover: ["COPÃO"] })).resumo, {
+    ...RESUMO_GERAL, "Ativos": 7, "Removidos pela loja": 2, "Código PLU no lugar do de barras": 7,
   });
 });

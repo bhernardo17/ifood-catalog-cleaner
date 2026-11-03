@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iFood Catalog Cleaner</title>
-<meta name="description" content="Limpe a planilha de produtos e prepare o catálogo para importar no iFood. Tudo roda no navegador.">
+<meta name="description" content="Limpe a planilha de produtos e prepare o catálogo para importar no iFood, seguindo a política de produtos proibidos. Tudo roda no navegador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -45,6 +45,12 @@
   .primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
   button:focus-visible, .btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 2px; }
   .privacy { font-size: 13px; }
+  .loja { text-align: left; max-width: 520px; margin: 0 auto; width: 100%; }
+  .loja summary { cursor: pointer; font-weight: 600; text-align: center; color: var(--ink); }
+  .loja label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; margin-top: 14px; }
+  .loja input { font: 15px Inter, sans-serif; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; }
+  .loja input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .loja .hint { font-size: 13px; margin-top: 10px; }
   .error { color: var(--del); font-weight: 500; }
 
   #resultado[hidden] { display: none; }
@@ -77,6 +83,11 @@
   .rules li { padding: 16px; }
   .rules b { display: block; margin-bottom: 4px; }
   .rules p { margin: 0; color: var(--muted); font-size: 14px; }
+  h3 { font: 600 15px/1.2 Inter, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 10px; }
+  .sub, .aviso { color: var(--muted); margin: 0 0 6px; }
+  .aviso { font-size: 14px; margin: 18px 0 40px; }
+  .rules { margin-bottom: 0; }
+  .t-revisar { background: var(--warn-bg); color: var(--warn); }
   footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
   @media (max-width: 560px) { header { padding-top: 36px; } .lead { font-size: 16px; } th, td { padding: 9px 10px; } }
 </style>
@@ -84,9 +95,9 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">Python · pandas · demo web</div>
+    <div class="eyebrow">Python · pandas · política iFood</div>
     <h1>Do caos da planilha ao <em>catálogo do iFood</em>.</h1>
-    <p class="lead">Envie a planilha de produtos exportada do sistema da loja. A ferramenta ajusta status, estoque e códigos seguindo as regras combinadas e devolve um arquivo pronto para importar.</p>
+    <p class="lead">Envie a planilha de produtos exportada do sistema da loja. A ferramenta tira o que o iFood proíbe, separa o que precisa de revisão, ajusta status, estoque e códigos e devolve um arquivo pronto para importar.</p>
     <nav class="links">
       <a href="https://github.com/bhernardo17/ifood-catalog-cleaner">Código no GitHub</a>
       <a href="https://github.com/bhernardo17/ifood-catalog-cleaner/blob/main/docs/regras.md">Como as regras funcionam</a>
@@ -100,6 +111,13 @@
       <input id="arquivo" type="file" accept=".xlsx,.xls,.csv" hidden>
       <button id="exemplo" type="button">Testar com dados de exemplo</button>
     </div>
+    <details class="loja">
+      <summary>Regras da sua loja (opcional)</summary>
+      <label>Itens que a loja não vende pelo app<input id="remover" type="text" placeholder="ex.: COPÃO, COMBO INTERNO" autocomplete="off"></label>
+      <label>Outros itens proibidos<input id="extraProibidas" type="text" placeholder="ex.: POD" autocomplete="off"></label>
+      <label>Nomes que caíram numa regra por engano<input id="extraExcecoes" type="text" placeholder="ex.: SEDA DENTAL" autocomplete="off"></label>
+      <p class="hint">Separe por vírgula. Vale para o exemplo e para a sua planilha.</p>
+    </details>
     <p class="privacy">Tudo é processado no seu navegador. A planilha não é enviada para nenhum servidor.</p>
     <p class="error" id="erro" role="alert" hidden></p>
   </section>
@@ -110,6 +128,7 @@
       <h2 id="titulo-tabela">Catálogo iFood</h2>
       <div class="tabs" role="tablist">
         <button role="tab" data-aba="catalogo" aria-selected="true">Catálogo</button>
+        <button role="tab" data-aba="proibidos" aria-selected="false">Proibidos iFood</button>
         <button role="tab" data-aba="removidos" aria-selected="false">Removidos</button>
         <button role="tab" data-aba="original" aria-selected="false">Antes</button>
       </div>
@@ -118,21 +137,33 @@
     <div class="panel tablebox"><table id="tabela"></table></div>
   </section>
 
-  <h2 style="margin:44px 0 14px">As regras</h2>
+  <h2 style="margin:44px 0 6px">As regras</h2>
+  <p class="sub">Aplicadas nesta ordem. Cada produto recebe só a primeira que se encaixa.</p>
+  <h3>Política do iFood</h3>
   <ul class="rules">
-    <li class="panel"><b>COPÃO</b><p>Sai do catálogo e vai para a lista de removidos, com ou sem acento.</p></li>
-    <li class="panel"><b>TAXA, VALE, AVULSO</b><p>Itens de controle interno: ficam inativos com estoque zero, sem serem excluídos.</p></li>
-    <li class="panel"><b>Estoque negativo</b><p>Vira zero, fica inativo e é destacado em amarelo para conferência.</p></li>
+    <li class="panel"><b>Tabaco e nicotina</b><p>Cigarro, cigarro eletrônico, charuto, narguilé, fumo e similares saem do catálogo. O iFood proíbe qualquer produto com tabaco ou nicotina.</p></li>
+    <li class="panel"><b>Seda, piteira e filtro</b><p>Não têm tabaco e não aparecem na lista resumida do iFood. Ficam inativos e destacados até você confirmar no Portal do Parceiro.</p></li>
+    <li class="panel"><b>Sem falso positivo</b><p>Shampoo Seda, filtro de café e essência de baunilha não entram nessas regras.</p></li>
+  </ul>
+  <h3>Regras da loja</h3>
+  <ul class="rules">
+    <li class="panel"><b>Itens que a loja não vende pelo app</b><p>Opcional. Você define as palavras, e esses itens saem do catálogo.</p></li>
+  </ul>
+  <h3>Controle de estoque e cadastro</h3>
+  <ul class="rules">
+    <li class="panel"><b>TAXA, VALE, AVULSO</b><p>Itens de controle do caixa: ficam inativos com estoque zero, sem serem excluídos.</p></li>
+    <li class="panel"><b>Estoque negativo</b><p>Vira zero, fica inativo e é destacado para conferência.</p></li>
     <li class="panel"><b>Estoque zero</b><p>Fica inativo até chegar reposição.</p></li>
     <li class="panel"><b>Sem código de barras</b><p>Usa o código PLU interno. Códigos corrompidos pelo Excel, como 7.89E+12, também são trocados.</p></li>
     <li class="panel"><b>Canal</b><p>Todo produto mantido recebe o canal iFood App.</p></li>
   </ul>
+  <p class="aviso">A política do iFood pode mudar. A lista completa e atualizada fica no Portal do Parceiro, em Políticas &gt; Produtos proibidos e ilícitos.</p>
 </div>
 <footer><div class="wrap">Feito por <a href="https://www.linkedin.com/in/bhernardo-ramos-vieira">Bhernardo Ramos Vieira</a>. Esta demo usa a mesma lógica da ferramenta de linha de comando em Python, portada para JavaScript e coberta pelos mesmos casos de teste.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module">
-import { limpar, EXEMPLO, PADRAO } from "./rules.js";
+import { limpar, EXEMPLO, config, PEDEM_CONFERENCIA } from "./rules.js";
 
 const $ = (s) => document.querySelector(s);
 let estado = null;
@@ -143,7 +174,10 @@ function mostrarErro(msg) { const e = $("#erro"); e.textContent = msg; e.hidden 
 function processar(linhas, nome) {
   try {
     mostrarErro("");
-    const res = limpar(linhas, PADRAO);
+    const lista = (id) => $(id).value.split(",").map((s) => s.trim()).filter(Boolean);
+    const res = limpar(linhas, config({
+      palavras_remover: lista("#remover"), extra_proibidas: lista("#extraProibidas"), extra_excecoes: lista("#extraExcecoes"),
+    }));
     estado = { original: linhas, ...res, nome };
     renderizar();
     $("#resultado").hidden = false;
@@ -161,14 +195,16 @@ async function lerArquivo(arquivo) {
 }
 
 const STATS = [
-  ["Total lido", "lidos"], ["Ativos", "ativos"], ["Estoque negativo (conferir)", "para conferir"],
-  ["Itens de serviço inativados", "itens de serviço"], ["Removidos", "removidos"],
-  ["Código PLU no lugar do de barras", "com código PLU"],
+  ["Total lido", "lidos"], ["Ativos", "ativos"],
+  ["Proibidos pelo iFood", "proibidos pelo iFood"], ["Acessórios para revisar", "para revisar no Portal"],
+  ["Estoque negativo (conferir)", "estoque para conferir"], ["Itens de serviço inativados", "itens de serviço"],
 ];
 
 function tag(item) {
   const regra = item["Regra aplicada"] || "";
+  if (regra.startsWith("Proibido")) return `<span class="tag t-removido">Proibido</span>`;
   if (regra.startsWith("Removido")) return `<span class="tag t-removido">Removido</span>`;
+  if (regra.includes("revisar")) return `<span class="tag t-revisar">Revisar</span>`;
   if (regra.includes("conferir")) return `<span class="tag t-conferir">Conferir</span>`;
   return item.Status === "Ativo" ? `<span class="tag t-ativo">Ativo</span>` : `<span class="tag t-inativo">Inativo</span>`;
 }
@@ -180,7 +216,7 @@ function renderizar() {
     `<div class="panel stat"><b>${estado.resumo[k]}</b><span>${rotulo}</span></div>`).join("");
 
   document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === aba));
-  $("#titulo-tabela").textContent = { catalogo: "Catálogo iFood", removidos: "Removidos", original: "Planilha original" }[aba];
+  $("#titulo-tabela").textContent = { catalogo: "Catálogo iFood", proibidos: "Proibidos pelo iFood", removidos: "Removidos pela loja", original: "Planilha original" }[aba];
 
   const t = $("#tabela");
   if (aba === "original") {
@@ -189,11 +225,11 @@ function renderizar() {
       estado.original.map((l) => `<tr>${cols.map((c) => `<td>${esc(l[c])}</td>`).join("")}</tr>`).join("") + "</tbody>";
     return;
   }
-  const linhas = aba === "catalogo" ? estado.catalogo : estado.removidos;
+  const linhas = estado[aba];
   if (!linhas.length) { t.innerHTML = `<tbody><tr><td>Nenhum item.</td></tr></tbody>`; return; }
   t.innerHTML = `<thead><tr><th>Produto</th><th>Status</th><th>Estoque</th><th>Código</th><th>Regra aplicada</th></tr></thead><tbody>` +
     linhas.map((i) => {
-      const conferir = i["Regra aplicada"].includes("conferir") || i["Origem do código"] === "sem código";
+      const conferir = PEDEM_CONFERENCIA.has(i["Regra aplicada"]) || i["Origem do código"] === "sem código";
       const origem = i["Origem do código"] === "código de barras" ? "" : `<div class="t-plu">${esc(i["Origem do código"])}</div>`;
       return `<tr class="${conferir ? "conferir" : ""}"><td>${esc(i["Descrição"])}</td><td>${tag(i)}</td>` +
         `<td class="num">${esc(i.Estoque)}</td><td class="mono">${esc(i["Código de Barras"]) || "–"}${origem}</td>` +
@@ -211,6 +247,7 @@ function baixar() {
   };
   aba(estado.catalogo, "Catálogo iFood");
   aba(Object.entries(estado.resumo).map(([Indicador, Quantidade]) => ({ Indicador, Quantidade })), "Relatório");
+  if (estado.proibidos.length) aba(estado.proibidos, "Proibidos iFood");
   if (estado.removidos.length) aba(estado.removidos, "Removidos");
   XLSX.writeFile(wb, `${estado.nome}_ifood.xlsx`);
 }

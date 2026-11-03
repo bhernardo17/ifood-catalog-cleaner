@@ -9,7 +9,9 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from .config import Config
-from .rules import Resultado
+from .rules import DESCRICAO_REGRA, PEDEM_CONFERENCIA, Resultado
+
+CONFERIR = {DESCRICAO_REGRA[r] for r in PEDEM_CONFERENCIA}
 
 DESTAQUE = PatternFill("solid", fgColor="FFF4CE")  # amarelo claro: conferir
 
@@ -34,6 +36,8 @@ def escrever(resultado: Resultado, caminho: str | Path, cfg: Config) -> None:
         resultado.catalogo.to_excel(xw, sheet_name="Catálogo iFood", index=False)
         pd.DataFrame(list(resultado.resumo.items()), columns=["Indicador", "Quantidade"]).to_excel(
             xw, sheet_name="Relatório", index=False)
+        if not resultado.proibidos.empty:
+            resultado.proibidos.to_excel(xw, sheet_name="Proibidos iFood", index=False)
         if not resultado.removidos.empty:
             resultado.removidos.to_excel(xw, sheet_name="Removidos", index=False)
 
@@ -48,6 +52,6 @@ def escrever(resultado: Resultado, caminho: str | Path, cfg: Config) -> None:
         cab = [c.value for c in ws[1]]
         i_regra, i_origem = cab.index("Regra aplicada"), cab.index("Origem do código")
         for linha in ws.iter_rows(min_row=2):
-            if "conferir" in str(linha[i_regra].value) or linha[i_origem].value == "sem código":
+            if linha[i_regra].value in CONFERIR or linha[i_origem].value == "sem código":
                 for cel in linha:
                     cel.fill = DESTAQUE

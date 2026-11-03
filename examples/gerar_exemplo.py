@@ -19,6 +19,13 @@ PRODUTOS = [
     ("Vinho Valentim Tinto", 6, "7890000000048", "1006"),
     ("Isqueiro Pequeno", 15, "7.89E+12", "1007"),
     ("Energético 473ml", 0, "", ""),
+    ("Cigarro Box 20un", 30, "7890000000055", "2001"),
+    ("Vape Descartável Menta", 6, "", "2002"),
+    ("Narguilé Pequeno", 2, "", "2003"),
+    ("Seda Slim 50 Folhas", 25, "7890000000062", "2004"),
+    ("Piteira de Papel", 18, "", "2005"),
+    ("Shampoo Seda 325ml", 9, "7890000000079", "1008"),
+    ("Isqueiro Grande", 20, "7890000000086", "1009"),
 ]
 
 
