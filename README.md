@@ -4,6 +4,8 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
+**[Experimente a demo online](https://ifood-catalog-cleaner.vercel.app)**: envie uma planilha ou use os dados de exemplo, direto no navegador.
+
 Ferramenta de linha de comando que pega a planilha de produtos exportada do sistema da loja e devolve um catálogo pronto para importar no iFood: status certo, estoque coerente, códigos preenchidos e um relatório do que foi alterado.
 
 ## O problema
@@ -113,6 +115,19 @@ python examples/gerar_exemplo.py
 ifood-cleaner examples/produtos_exemplo.xlsx
 ```
 
+## Demo web
+
+A pasta `web/` tem uma página estática, publicada no Vercel, que aplica as mesmas regras no navegador. A planilha é lida e processada no próprio aparelho e não é enviada a nenhum servidor.
+
+As regras foram portadas para JavaScript em `web/rules.js`. Para garantir que as duas versões não se afastem, `web/rules.test.mjs` cobre os mesmos casos dos testes Python e confere que o exemplo gera exatamente o mesmo resumo.
+
+```bash
+node --test web/rules.test.mjs        # testes da versão web
+python -m http.server -d web 8000     # abrir em http://localhost:8000
+```
+
+O deploy usa o `vercel.json` na raiz, que publica a pasta `web/` sem etapa de build.
+
 ## Configuração
 
 Por padrão o programa espera as colunas `Descrição`, `Estoque`, `Código de Barras` e `Código Plu`. Se o seu sistema exporta com outros nomes, ou se as palavras-chave forem diferentes, copie o [config.example.toml](config.example.toml) e ajuste:
@@ -152,6 +167,9 @@ ifood_cleaner/
 examples/      # gerador de planilha fictícia
 tests/         # testes com pytest
 docs/          # documentação das regras
+web/           # demo web estática (Vercel)
+  rules.js         # regras portadas para JavaScript
+  rules.test.mjs   # testes da versão web
 ```
 
 As regras ficam separadas da leitura e escrita de arquivos, o que permite testá-las com DataFrames em memória e reaproveitá-las em outra interface no futuro.
@@ -163,7 +181,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Os testes rodam automaticamente no GitHub Actions a cada push, em Python 3.11, 3.12 e 3.13.
+Os testes rodam automaticamente no GitHub Actions a cada push: a versão Python em 3.11, 3.12 e 3.13, e a versão web em Node 22.
 
 ## Limitações
 

@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-11-03
+
+### Adicionado
+- Demo web estática em `web/`, com as regras portadas para JavaScript e processamento 100% no navegador.
+- Testes da versão web com `node --test`, incluindo a conferência do resumo do exemplo contra a versão Python.
+- Configuração de deploy no Vercel (`vercel.json`).
+- Job da versão web no GitHub Actions.
+
 ## [1.0.0] - 2026-11-03
 
 ### Adicionado
