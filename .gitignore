@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Planilhas: nunca subir dados reais de loja
+*.xlsx
+*.csv
+!examples/produtos_exemplo.xlsx
+!examples/produtos_exemplo_ifood.xlsx
+config.toml

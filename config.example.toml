@@ -1,0 +1,20 @@
+# Copie para config.toml e ajuste ao seu sistema.
+# Uso: ifood-cleaner produtos.xlsx -c config.toml
+# Só precisa escrever o que for diferente do padrão.
+
+[columns]
+nome = "Descrição"
+estoque = "Estoque"
+codigo_barras = "Código de Barras"
+codigo_plu = "Código Plu"
+status = "Status"   # criada se não existir
+canal = "Canal"     # criada se não existir
+
+[regras]
+canal_padrao = "iFood App"
+status_ativo = "Ativo"
+status_inativo = "Inativo"
+# Itens de controle interno: ficam inativos com estoque 0
+palavras_servico = ["TAXA", "VALE", "AVULSO"]
+# Itens retirados do catálogo
+palavras_remover = ["COPÃO"]
