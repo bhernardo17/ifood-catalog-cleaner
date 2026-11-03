@@ -126,7 +126,7 @@ node --test web/rules.test.mjs        # testes da versão web
 python -m http.server -d web 8000     # abrir em http://localhost:8000
 ```
 
-O deploy usa o `vercel.json` na raiz, que publica a pasta `web/` sem etapa de build.
+No Vercel, o projeto usa `web` como diretório raiz e o `web/vercel.json` publica os arquivos sem etapa de build.
 
 ## Configuração
 
