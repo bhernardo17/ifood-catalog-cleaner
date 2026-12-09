@@ -1,0 +1,93 @@
+{
+  "_sobre": "Casos rodados pelos testes Python (tests/test_casos.py) e pelos testes da web (web/src/motor.test.js). Se as duas versões passam, elas decidem igual.",
+
+  "deteccao": [
+    {
+      "caso": "sistema com nomes completos",
+      "cabecalhos": ["Código", "Descrição", "Preço de Venda", "Estoque Atual", "Código de Barras"],
+      "esperado": {"nome": "Descrição", "preco": "Preço de Venda", "estoque": "Estoque Atual", "codigo_barras": "Código de Barras", "codigo_interno": "Código", "status": null}
+    },
+    {
+      "caso": "abreviações e pontuação",
+      "cabecalhos": ["Cód.", "Produto", "Vlr. Venda", "Qtd", "EAN", "Situação"],
+      "esperado": {"nome": "Produto", "preco": "Vlr. Venda", "estoque": "Qtd", "codigo_barras": "EAN", "codigo_interno": "Cód.", "status": "Situação"}
+    },
+    {
+      "caso": "preço de custo não é preço de venda",
+      "cabecalhos": ["SKU", "Nome do produto", "Preço de custo", "Preço", "Saldo", "GTIN"],
+      "esperado": {"nome": "Nome do produto", "preco": "Preço", "estoque": "Saldo", "codigo_barras": "GTIN", "codigo_interno": "SKU", "status": null}
+    },
+    {
+      "caso": "descrição reduzida e estoque mínimo ficam de fora",
+      "cabecalhos": ["Descrição reduzida", "Descrição", "Estoque mínimo", "Estoque", "Valor"],
+      "esperado": {"nome": "Descrição", "preco": "Valor", "estoque": "Estoque", "codigo_barras": null, "codigo_interno": null, "status": null}
+    },
+    {
+      "caso": "planilha da conveniência (formato da versão 2)",
+      "cabecalhos": ["Descrição", "Estoque", "Código de Barras", "Código Plu"],
+      "esperado": {"nome": "Descrição", "preco": null, "estoque": "Estoque", "codigo_barras": "Código de Barras", "codigo_interno": "Código Plu", "status": null}
+    },
+    {
+      "caso": "cabeçalhos genéricos: descobre pelo conteúdo",
+      "cabecalhos": ["A", "B", "C"],
+      "linhas": [["7891149103102", "Arroz Tipo 1 5kg", "10"], ["7896006716112", "Feijão Carioca 1kg", "4"], ["7891000315507", "Leite Integral 1L", "12"]],
+      "esperado": {"nome": "B", "preco": null, "estoque": null, "codigo_barras": "A", "codigo_interno": null, "status": null}
+    }
+  ],
+
+  "regras": [
+    {"nome": "Arroz Tipo 1 5kg", "preco": "24,90", "estoque": "10", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "", "preco": "5", "estoque": "3", "regra": "sem_nome", "situacao": "fora"},
+
+    {"nome": "Cigarro Box 20un", "estoque": "30", "regra": "tabaco", "situacao": "fora"},
+    {"nome": "CIGARROS MAÇO", "estoque": "3", "regra": "tabaco", "situacao": "fora"},
+    {"nome": "Vape Descartável Menta", "estoque": "6", "regra": "tabaco", "situacao": "fora"},
+    {"nome": "Narguilé Pequeno", "estoque": "2", "regra": "tabaco", "situacao": "fora"},
+    {"nome": "Essência para Narguilé Uva", "estoque": "2", "regra": "tabaco", "situacao": "fora"},
+    {"nome": "Fogos de Artifício 12 Tiros", "estoque": "4", "regra": "fogos", "situacao": "fora"},
+    {"nome": "Rojão 3 Tiros", "estoque": "4", "regra": "fogos", "situacao": "fora"},
+    {"nome": "Spray de Pimenta 50ml", "estoque": "1", "regra": "armas", "situacao": "fora"},
+
+    {"nome": "Chocolate Cigarrinho", "estoque": "8", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "Shampoo Seda 325ml", "estoque": "9", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "Filtro de Café 103", "estoque": "9", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "Vinho Valentim Tinto", "estoque": "6", "regra": "ativo", "situacao": "ativo", "avisos_com": ["alcoólica"]},
+    {"nome": "Arma de Brinquedo Água", "estoque": "6", "regra": "ativo", "situacao": "ativo"},
+
+    {"nome": "Seda Slim 50 Folhas", "estoque": "25", "regra": "acessorio_fumo", "situacao": "inativo", "conferir": true, "estoque_final": 25},
+    {"nome": "Filtro para Cigarro 100un", "estoque": "7", "regra": "acessorio_fumo", "situacao": "inativo", "conferir": true},
+    {"nome": "Carvão para Narguilé 1kg", "estoque": "7", "regra": "acessorio_fumo", "situacao": "inativo", "conferir": true},
+
+    {"nome": "Vela Estrelinha Aniversário", "estoque": "14", "regra": "faisca", "situacao": "inativo", "conferir": true},
+    {"nome": "Dipirona 500mg 10 Comprimidos", "estoque": "5", "regra": "medicamento", "situacao": "inativo", "conferir": true},
+    {"nome": "Dipirona 500mg 10 Comprimidos", "estoque": "5", "farmacia": true, "regra": "ativo", "situacao": "ativo", "avisos_com": ["receita"]},
+    {"nome": "Engov 6 Comprimidos", "estoque": "5", "regra": "medicamento", "situacao": "inativo", "conferir": true},
+
+    {"nome": "TAXA DE ENTREGA", "estoque": "5", "regra": "servico", "situacao": "inativo", "estoque_final": 0},
+    {"nome": "Gelo Avulso", "estoque": "10", "regra": "servico", "situacao": "inativo", "estoque_final": 0},
+
+    {"nome": "Feijão 1kg", "preco": "", "estoque": "4", "regra": "sem_preco", "situacao": "inativo", "conferir": true},
+    {"nome": "Feijão 1kg", "preco": "0,00", "estoque": "4", "regra": "sem_preco", "situacao": "inativo", "conferir": true},
+    {"nome": "Feijão 1kg", "preco": "R$ 8,49", "estoque": "4", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "Feijão 1kg", "preco": "1.234,50", "estoque": "4", "regra": "ativo", "situacao": "ativo"},
+
+    {"nome": "Cerveja Lata 350ml", "estoque": "-3", "regra": "estoque_negativo", "situacao": "inativo", "conferir": true, "estoque_final": 0, "avisos_com": ["alcoólica"]},
+    {"nome": "Cerveja Sem Álcool 350ml", "estoque": "3", "regra": "ativo", "situacao": "ativo"},
+    {"nome": "Água Mineral 500ml", "estoque": "0", "regra": "estoque_zero", "situacao": "inativo"},
+    {"nome": "Água Mineral 500ml", "estoque": "2,5", "regra": "ativo", "situacao": "ativo", "estoque_final": 2.5},
+
+    {"nome": "Copão Gin Tônica", "estoque": "8", "remover": ["COPÃO"], "regra": "removido_loja", "situacao": "fora"},
+    {"nome": "COPAO Whisky", "estoque": "8", "remover": ["copão"], "regra": "removido_loja", "situacao": "fora"},
+
+    {"nome": "Leite Integral 1L", "estoque": "12", "codigo": "7891000315507", "regra": "ativo", "situacao": "ativo", "codigo_final": "7891000315507"},
+    {"nome": "Leite Integral 1L", "estoque": "12", "codigo": "7891000315507.0", "regra": "ativo", "situacao": "ativo", "codigo_final": "7891000315507"},
+    {"nome": "Leite Integral 1L", "estoque": "12", "codigo": "7891000315508", "regra": "ativo", "situacao": "ativo", "codigo_final": "", "conferir": true, "avisos_com": ["inválido"]},
+    {"nome": "Leite Integral 1L", "estoque": "12", "codigo": "7.89E+12", "regra": "ativo", "situacao": "ativo", "codigo_final": "", "conferir": true, "avisos_com": ["inválido"]},
+    {"nome": "Leite Integral 1L", "estoque": "12", "codigo": "", "regra": "ativo", "situacao": "ativo", "codigo_final": "", "avisos_com": ["Sem código"]}
+  ],
+
+  "repetidos": {
+    "linhas": [["Leite Integral 1L", "12", "7891000315507"], ["Leite Integral Caixa", "3", "7891000315507"], ["Arroz 5kg", "4", "7891149103102"]],
+    "conferir": [true, true, false]
+  }
+}
