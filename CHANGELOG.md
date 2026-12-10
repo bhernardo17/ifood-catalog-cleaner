@@ -2,6 +2,27 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.0.0] - 2026-12-09
+
+Funciona com a planilha de **qualquer loja de produtos**, não só com o formato de uma conveniência.
+
+### Adicionado
+- Detecção automática das colunas pelo cabeçalho (`Produto`, `Vlr. Venda`, `Qtd`, `EAN`, `Cód.`...) e, se o cabeçalho for genérico, pelo conteúdo.
+- Regras novas: armas e munições e fogos de artifício saem do catálogo; vela com faísca e remédios (em loja que não é farmácia) ficam inativos para conferir; produto sem preço fica inativo.
+- Opção de farmácia (`--farmacia` na linha de comando).
+- Avisos de bebida alcoólica, código de barras inválido e código repetido.
+- Validação do dígito verificador do EAN.
+- Explicação em português simples para cada produto (`O que fizemos`, `Atenção`, `Conferir`).
+- Leitura de CSV em Latin-1.
+- Ferramenta web refeita em React + Vite, em três etapas: enviar, conferir colunas, ver resultado.
+- `regras.json` e `tests/casos.json` compartilhados entre Python e web.
+
+### Mudado
+- **Quebra de compatibilidade:** a planilha mantém as colunas originais e acrescenta as explicações. Saíram as colunas `Canal`, `Regra aplicada` e `Origem do código`.
+- **Quebra de compatibilidade:** código de barras inválido fica em branco com aviso, em vez de ser trocado pelo código interno.
+- **Quebra de compatibilidade:** perfil TOML usa `[colunas]` e `[regras]` com os campos de `perfis/exemplo.toml`; `config.example.toml` e `perfis/exemplo-conveniencia.toml` saíram.
+- Abas da planilha: `Catálogo`, `Resumo` e `Fora do catálogo`.
+
 ## [2.0.0] - 2026-11-03
 
 Regras separadas em **gerais**, que valem para qualquer loja, e **da loja**, num perfil opcional.

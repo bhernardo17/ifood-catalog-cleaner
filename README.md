@@ -2,100 +2,63 @@
 
 [![Testes](https://github.com/bhernardo17/ifood-catalog-cleaner/actions/workflows/tests.yml/badge.svg)](https://github.com/bhernardo17/ifood-catalog-cleaner/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![React](https://img.shields.io/badge/web-React%20%2B%20Vite-61DAFB)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-**[Experimente a demo online](https://ifood-catalog-cleaner.vercel.app)**: envie uma planilha ou use os dados de exemplo, direto no navegador.
+**[Use a ferramenta online](https://ifood-catalog-cleaner.vercel.app)**: envie a planilha da sua loja ou teste com um mercadinho de exemplo. Tudo roda no navegador.
 
-Ferramenta que pega a planilha de produtos exportada do sistema de uma loja e devolve um catálogo pronto para importar no iFood. Ela tira o que a política do iFood proíbe, separa o que precisa de revisão, ajusta status e estoque, preenche códigos e gera um relatório do que mudou.
+Pega a planilha de produtos que o sistema de qualquer loja exporta, do jeito que ela vier, e devolve o catálogo pronto para o iFood. A ferramenta descobre sozinha qual coluna é nome, preço, estoque e código de barras, tira o que o iFood não permite vender, separa o que precisa de atenção e **explica cada mudança em português simples**.
+
+![Resultado da limpeza na ferramenta web](docs/tela.png)
 
 ## O problema
 
-O projeto nasceu na importação do catálogo de uma loja de conveniência com cerca de 2.000 itens. A exportação do sistema interno vinha com:
+O projeto nasceu na importação do catálogo de uma loja de conveniência com cerca de 2.000 itens. A planilha exportada pelo sistema vinha com produtos que o iFood proíbe, estoque negativo, itens que nem são produtos (taxa, vale) e códigos de barras estragados pelo Excel (`7.89E+12`).
 
-- produtos que o **iFood não permite vender**, como cigarros e outros itens de tabacaria;
-- produtos com estoque zerado ou **negativo** (erro de lançamento no caixa);
-- itens que não são produtos, como **TAXA**, **VALE** e **AVULSO**, usados só para controle interno;
-- produtos **sem código de barras**, ou com o código corrompido pelo Excel (`7.89E+12`).
+A primeira versão resolvia isso para aquela loja. Esta versão resolve para **qualquer loja que vende produtos**: mercado, conveniência, adega, farmácia, pet shop. Cada sistema exporta colunas com nomes diferentes, então a ferramenta não depende de nenhum formato.
 
-Esses problemas não são exclusivos de uma loja. Por isso as regras foram separadas em duas partes: **regras gerais**, que valem para qualquer loja que importa no iFood, e **regras da loja**, num perfil opcional.
+## Como funciona
+
+1. **Envie a planilha** (.xlsx, .xls ou .csv, inclusive CSV em Latin-1 com ponto e vírgula, comum em sistemas brasileiros).
+2. **Confira as colunas.** A ferramenta reconhece cabeçalhos como `Descrição`, `Produto`, `Vlr. Venda`, `Qtd`, `EAN` e `Cód.`. Se o cabeçalho for genérico (`A`, `B`, `C`), ela olha o conteúdo: a coluna com números de 8 a 14 dígitos é o código de barras, a de textos mais longos é o nome. Você pode trocar qualquer escolha.
+3. **Veja o resultado.** Cada produto aparece com a situação (ativo, inativo ou fora do catálogo), o que foi feito e por quê. O filtro "Precisam de conferência" mostra só o que pede seus olhos.
+4. **Baixe a planilha.** Ela mantém as suas colunas originais e acrescenta `Status`, `O que fizemos`, `Atenção` e `Conferir`. Os itens retirados vão para a aba **Fora do catálogo**, com o motivo.
 
 ## As regras
 
-Cada produto passa pelas regras nesta ordem e recebe só a primeira que se encaixa.
+Cada produto recebe a primeira regra que se encaixa. O detalhe de cada uma está em [docs/regras.md](docs/regras.md).
 
-### Política do iFood (geral)
+| Situação | Exemplos | O que acontece |
+|---|---|---|
+| Proibido pelo iFood | cigarro, vape, narguilé, munição, spray de pimenta, fogos, rojão | Sai do catálogo |
+| A loja não quer vender pelo app | palavras que você escolhe | Sai do catálogo |
+| Pode ser barrado | seda, piteira, vela estrelinha | Inativo, para conferir |
+| Remédio em loja que não é farmácia | dipirona, paracetamol, "10 comprimidos" | Inativo, para conferir |
+| Controle do caixa | taxa, vale, avulso | Inativo, estoque zero |
+| Sem preço | preço vazio ou zero | Inativo, para conferir |
+| Estoque negativo | -3 | Estoque zero, inativo, para conferir |
+| Sem estoque | 0 | Inativo |
 
-| Situação | O que acontece |
-|---|---|
-| Produto com tabaco ou nicotina: cigarro, cigarro eletrônico, vape, charuto, cigarrilha, fumo, palheiro, narguilé, essência para narguilé | Sai do catálogo e vai para a aba **Proibidos iFood** |
-| Acessório de fumo sem tabaco: seda, piteira, filtro slim, dichavador, bolador | Fica **Inativo**, com o estoque mantido, e é destacado para **revisar no Portal do Parceiro** |
+E avisos que não mudam a situação:
 
-A base é o [guia oficial do iFood para parceiros](https://blog-parceiros.ifood.com.br/o-que-vender-no-ifood/) (atualizado em 16/02/2026). Ele proíbe cigarros, cigarros eletrônicos, charutos, narguilés e qualquer produto com tabaco ou nicotina. Seda, piteira e filtro não aparecem nessa lista resumida. Como a lista completa só está no Portal do Parceiro, em **Políticas > Produtos proibidos e ilícitos**, esses acessórios ficam inativos em vez de serem apagados.
+- **Bebida alcoólica**: lembra que o iFood proíbe a venda para menores de 18 anos.
+- **Código de barras**: confere o dígito verificador do EAN, pega códigos estragados pelo Excel e códigos repetidos em produtos diferentes.
+- **Remédio em farmácia**: continua ativo, com lembrete sobre receita.
 
-Para evitar falso positivo, nomes como **Shampoo Seda**, **filtro de café**, **essência de baunilha** e **chocolate cigarrinho** não entram nessas regras.
+Para não errar à toa, **Shampoo Seda**, **filtro de café**, **chocolate cigarrinho**, **cerveja sem álcool** e **vinagre de vinho** passam direto.
 
-### Regras da loja (perfil opcional)
+A base é o [guia público do iFood para parceiros](https://blog-parceiros.ifood.com.br/o-que-vender-no-ifood/) (fevereiro de 2026). A lista completa só existe no Portal do Parceiro, em **Políticas > Produtos proibidos e ilícitos**, por isso o que é duvidoso fica inativo em vez de ser apagado.
 
-| Situação | O que acontece |
-|---|---|
-| Nome com uma palavra definida pela loja (ex.: `COPÃO`) | Sai do catálogo e vai para a aba **Removidos** |
+## Uma regra, duas versões
 
-Vazia por padrão. Veja [perfis/exemplo-conveniencia.toml](perfis/exemplo-conveniencia.toml).
+A ferramenta existe em duas formas:
 
-### Controle de estoque e cadastro (geral)
+- **Web** (`web/`): React + Vite, publicada no Vercel. Lê e gera a planilha no próprio navegador com SheetJS; nada é enviado a servidor.
+- **Linha de comando e biblioteca** (`ifood_cleaner/`): Python, para quem quer automatizar.
 
-| Situação | O que acontece |
-|---|---|
-| Nome com `TAXA`, `VALE` ou `AVULSO` | Fica **Inativo** com estoque **0** (não é excluído) |
-| Estoque negativo | Estoque vira **0**, fica **Inativo** e é marcado para conferência |
-| Estoque zero | Fica **Inativo** |
-| Estoque positivo | Fica **Ativo** |
-| Sem código de barras válido | Usa o **Código PLU/interno** no lugar |
-| Todos os produtos mantidos | Canal definido como **iFood App** |
+As duas leem as mesmas palavras e textos de [`ifood_cleaner/regras.json`](ifood_cleaner/regras.json) e passam pelos mesmos casos de teste de [`tests/casos.json`](tests/casos.json). Se uma regra muda num lugar, muda nos dois, e os testes das duas versões conferem que continuam decidindo igual.
 
-O detalhamento e os casos de borda estão em [docs/regras.md](docs/regras.md).
-
-## Antes e depois
-
-Entrada (`examples/produtos_exemplo.xlsx`, dados fictícios, trecho):
-
-| Descrição | Estoque | Código de Barras | Código Plu |
-|---|---:|---|---|
-| Refrigerante Cola 2L | 24 | 7890000000017 | 1001 |
-| Cerveja Lata 350ml | -3 | 7890000000031 | 1003 |
-| TAXA DE ENTREGA | 5 | | 9001 |
-| Cigarro Box 20un | 30 | 7890000000055 | 2001 |
-| Seda Slim 50 Folhas | 25 | 7890000000062 | 2004 |
-| Shampoo Seda 325ml | 9 | 7890000000079 | 1008 |
-| Isqueiro Pequeno | 15 | 7.89E+12 | 1007 |
-
-Saída (`examples/produtos_exemplo_ifood.xlsx`):
-
-| Descrição | Estoque | Status | Código de Barras | Regra aplicada |
-|---|---:|---|---|---|
-| Refrigerante Cola 2L | 24 | Ativo | 7890000000017 | Ativo |
-| Cerveja Lata 350ml | 0 | Inativo | 7890000000031 | Estoque negativo: zerado e inativado (conferir) |
-| TAXA DE ENTREGA | 0 | Inativo | 9001 | Item de serviço: inativado e zerado |
-| Seda Slim 50 Folhas | 25 | Inativo | 7890000000062 | Acessório de fumo: inativado, revisar no Portal do Parceiro |
-| Shampoo Seda 325ml | 9 | Ativo | 7890000000079 | Ativo |
-| Isqueiro Pequeno | 15 | Ativo | 1007 | Ativo |
-
-O `Cigarro Box 20un` vai para a aba **Proibidos iFood**. No terminal sai o resumo:
-
-```
-  Total lido                            20
-  Ativos                                 9
-  Inativados por estoque zero            2
-  Estoque negativo (conferir)            1
-  Itens de serviço inativados            3
-  Acessórios para revisar                2
-  Proibidos pelo iFood                   3
-  Removidos pela loja                    0
-  Código PLU no lugar do de barras       9
-  Sem nenhum código                      1
-```
-
-## Instalação
+## Linha de comando
 
 Requer Python 3.11 ou superior.
 
@@ -105,124 +68,112 @@ cd ifood-catalog-cleaner
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
+
+ifood-cleaner produtos.xlsx              # gera produtos_ifood.xlsx
+ifood-cleaner produtos.csv --farmacia    # loja é farmácia ou drogaria
+ifood-cleaner produtos.xlsx -c perfil.toml
 ```
 
-## Uso
+O terminal mostra quais colunas foram encontradas e o resumo:
 
-```bash
-# Só regras gerais. Saída padrão: <nome>_ifood.xlsx na mesma pasta
-ifood-cleaner produtos.xlsx
+```
+Colunas encontradas:
+  Nome              Produto
+  Preço             Vlr. Venda
+  Estoque           Qtd
+  Código de barras  EAN
+  Código interno    Cód.
+  Status            (não encontrada)
 
-# Com as regras de uma loja
-ifood-cleaner produtos.xlsx -c perfis/exemplo-conveniencia.toml
-
-# Escolhendo o arquivo de saída
-ifood-cleaner produtos.xlsx -o catalogo_ifood.xlsx
+  Produtos lidos               20
+  Prontos para vender          10
+  Inativos                      7
+  Fora do catálogo              3
+  Precisam de conferência       8
+  Com avisos                    8
 ```
 
-Também funciona sem instalar: `python -m ifood_cleaner produtos.xlsx`.
+O perfil é opcional e só precisa do que muda. Veja [perfis/exemplo.toml](perfis/exemplo.toml):
 
-Aceita `.xlsx` e `.csv` (o separador é detectado sozinho). Os códigos são lidos como texto, então zeros à esquerda não se perdem.
+```toml
+[colunas]
+nome = "Descrição do item"          # só se a detecção errar
 
-### A planilha gerada
+[regras]
+farmacia = false
+palavras_remover = ["COPÃO"]        # itens que a loja não vende pelo app
+extra_proibidas = ["POD"]           # acrescenta às listas padrão
+extra_excecoes = ["SEDA DENTAL"]    # nomes que caíram numa regra por engano
+```
 
-| Aba | Conteúdo |
-|---|---|
-| **Catálogo iFood** | Produtos que vão para a importação, com `Status`, `Canal`, `Regra aplicada` e `Origem do código`. Linhas em amarelo pedem conferência ou revisão. |
-| **Relatório** | As mesmas contagens exibidas no terminal. |
-| **Proibidos iFood** | Itens com tabaco ou nicotina, retirados do catálogo. |
-| **Removidos** | Itens retirados pelas regras da loja. |
-
-As duas últimas abas só aparecem quando há algum item nelas.
-
-Para testar com os dados de exemplo:
+Para testar com o mercadinho de exemplo:
 
 ```bash
 python examples/gerar_exemplo.py
 ifood-cleaner examples/produtos_exemplo.xlsx
 ```
 
-## Configuração e perfis de loja
-
-Tudo é configurável por um arquivo TOML. Só é preciso escrever o que muda em relação ao padrão. O [config.example.toml](config.example.toml) lista todas as opções.
-
-```toml
-[columns]
-nome = "Produto"          # se o seu sistema exporta com outros nomes
-estoque = "Qtd Atual"
-
-[regras]
-palavras_remover = ["COPÃO", "COMBO INTERNO"]   # regras da loja
-extra_proibidas = ["POD"]                        # acrescenta à lista do iFood
-extra_excecoes = ["SEDA DENTAL"]                 # nomes que caíram numa regra por engano
-```
-
-Os campos `extra_*` **acrescentam** às listas padrão. Para substituir uma lista inteira, use `palavras_proibidas_ifood`, `palavras_revisar`, `excecoes` ou `palavras_servico`. Chaves que não existem geram erro, para que um erro de digitação não passe despercebido.
-
-Na demo web, as mesmas três opções de loja ficam em **Regras da sua loja**.
-
-## Demo web
-
-A pasta `web/` tem uma página estática, publicada no Vercel, que aplica as mesmas regras no navegador. A planilha é lida e processada no próprio aparelho e não é enviada a nenhum servidor.
-
-As regras foram portadas para JavaScript em `web/rules.js`. Para garantir que as duas versões não se afastem, `web/rules.test.mjs` cobre os mesmos casos dos testes Python e confere que o exemplo gera exatamente o mesmo resumo, com e sem perfil de loja.
-
-```bash
-node --test web/rules.test.mjs        # testes da versão web
-python -m http.server -d web 8000     # abrir em http://localhost:8000
-```
-
-No Vercel, o projeto usa `web` como diretório raiz e o `web/vercel.json` publica os arquivos sem etapa de build.
-
-## Uso como biblioteca
+### Como biblioteca
 
 ```python
 import pandas as pd
-from ifood_cleaner import Config, limpar
+from ifood_cleaner import Opcoes, limpar
 
-cfg = Config(palavras_remover=["COPÃO"])   # ou Config.load("perfil.toml")
-resultado = limpar(pd.read_excel("produtos.xlsx", dtype=str), cfg)
-resultado.catalogo   # DataFrame pronto para o iFood
-resultado.proibidos  # itens barrados pela política do iFood
-resultado.removidos  # itens retirados pelas regras da loja
-resultado.resumo     # dicionário com as contagens
+res = limpar(pd.read_excel("produtos.xlsx", dtype=str), opcoes=Opcoes(farmacia=True))
+res.colunas    # {"nome": "Produto", "preco": "Vlr. Venda", ...}
+res.catalogo   # DataFrame com as colunas originais e as explicações
+res.fora       # itens retirados, com o motivo
+res.resumo     # contagens
 ```
+
+## Ferramenta web
+
+```bash
+cd web
+npm install
+npm run dev      # http://localhost:5173
+npm test         # casos compartilhados com o Python
+npm run build
+```
+
+No Vercel, o projeto usa `web` como diretório raiz, e o `web/vercel.json` roda o build do Vite.
 
 ## Estrutura
 
 ```
 ifood_cleaner/
-  config.py    # listas de palavras, colunas e leitura de TOML
-  rules.py     # regras de limpeza (núcleo, sem acesso a arquivos)
-  io.py        # leitura de xlsx/csv e escrita da planilha com relatório
-  cli.py       # interface de linha de comando
-perfis/        # perfis com regras de lojas específicas
-examples/      # gerador de planilha fictícia
-tests/         # testes com pytest
-docs/          # documentação das regras
-web/           # demo web estática (Vercel)
-  rules.js         # regras portadas para JavaScript
-  rules.test.mjs   # testes da versão web
+  regras.json   # palavras, sinônimos de colunas e textos (compartilhado com a web)
+  motor.py      # detecção de colunas e regras, sem pandas e sem arquivos
+  rules.py      # aplica o motor a um DataFrame
+  io.py         # leitura de xlsx/csv e escrita da planilha final
+  cli.py        # linha de comando
+web/src/
+  motor.js      # o mesmo motor em JavaScript
+  planilha.js   # leitura e escrita de planilhas no navegador
+  App.jsx       # as três etapas da interface
+tests/
+  casos.json    # casos rodados pelas duas versões
+examples/       # gerador do mercadinho fictício
+perfis/         # perfil de exemplo
+docs/           # documentação das regras
 ```
-
-As regras ficam separadas da leitura e escrita de arquivos, o que permite testá-las com DataFrames em memória e reaproveitá-las em outra interface.
 
 ## Testes
 
 ```bash
-pip install -e ".[dev]"
-pytest
+pip install -e ".[dev]" && pytest     # Python
+cd web && npm test                    # web
 ```
 
-Os testes rodam automaticamente no GitHub Actions a cada push: a versão Python em 3.11, 3.12 e 3.13, e a versão web em Node 22.
+Rodam no GitHub Actions a cada push: Python 3.11, 3.12 e 3.13 e Node 22.
 
 ## Limitações
 
-- **A política do iFood muda.** As listas seguem o guia público de fevereiro de 2026. Antes de importar, confira a lista completa no Portal do Parceiro e, se preciso, ajuste com `extra_proibidas`.
-- **A identificação é pelo nome do produto.** Um item com nome genérico, como "Pod Menta", pode passar. Revise a aba Catálogo, ou acrescente o termo em `extra_proibidas`.
-- **Seda, piteira e filtro ficam para revisão humana.** O programa não decide se eles podem ser vendidos.
-- O programa não fala com a API do iFood; ele prepara a planilha para a importação pelo Portal do Parceiro.
-- Itens com estoque negativo são zerados por segurança. O estoque real precisa ser conferido e lançado à mão.
+- **A política do iFood muda.** As listas seguem o guia público de fevereiro de 2026. Confira a lista completa no Portal do Parceiro e, se preciso, ajuste com `extra_proibidas`.
+- **A identificação é pelo nome do produto.** Um item com nome genérico, como "Pod Menta", pode passar. Revise o catálogo ou acrescente o termo no perfil.
+- **Só lojas de produtos.** Cardápio de restaurante, com adicionais e combos, segue outra lógica e não é coberto.
+- **Não fala com a API do iFood.** Prepara a planilha; a importação é feita no Portal do Parceiro.
+- Estoque negativo é zerado por segurança. O estoque real precisa ser conferido e lançado à mão.
 
 ## Licença
 
