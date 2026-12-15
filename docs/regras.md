@@ -1,143 +1,62 @@
 # Regras de limpeza
 
-Este documento descreve exatamente o que o limpador faz com cada produto, na ordem em que as regras são avaliadas. O código está em [`ifood_cleaner/rules.py`](../ifood_cleaner/rules.py) e as listas de palavras em [`ifood_cleaner/config.py`](../ifood_cleaner/config.py).
+O que o limpador faz com cada produto, na ordem em que as regras são avaliadas. As palavras e os textos ficam em [`ifood_cleaner/regras.json`](../ifood_cleaner/regras.json); a lógica, em [`ifood_cleaner/motor.py`](../ifood_cleaner/motor.py) e no espelho [`web/src/motor.js`](../web/src/motor.js).
 
-## Regras gerais e regras da loja
+## 1. Descobrir as colunas
 
-O padrão traz só **regras gerais**, que servem para qualquer loja que importa no iFood: a política de produtos proibidos, os itens de controle do caixa, o estoque e os códigos.
+Cada campo tem uma lista de nomes conhecidos (`colunas` no regras.json). Os cabeçalhos são comparados sem acento, sem pontuação e em maiúsculas, então `Cód. Barras`, `COD BARRAS` e `cód barras` são iguais.
 
-Decisões de uma loja específica, como não vender um item pelo app, ficam num **perfil TOML** passado com `-c`. Sem perfil, nenhum item é removido por regra de loja.
+- Nome idêntico a um sinônimo vale mais que nome que só contém o sinônimo (`Descrição` ganha de `Descrição reduzida`).
+- Palavras em `evitar` descartam a coluna para aquele campo: `Preço de custo` nunca vira preço de venda, `Estoque mínimo` nunca vira estoque.
+- O código de barras é procurado antes do código interno, para `Código de barras` não ser confundido com `Código`.
+- Cada coluna é usada uma vez só.
+- Se não achar nome ou código de barras pelo cabeçalho, olha o conteúdo: a coluna em que 60% ou mais dos valores têm de 8 a 14 dígitos é o código de barras; a coluna com textos mais longos é o nome.
 
-## Ordem de avaliação
+Na ferramenta web, a pessoa confere e pode trocar cada escolha. Na linha de comando, o perfil pode fixar qualquer coluna em `[colunas]`.
 
-Cada produto passa pelas regras de cima para baixo e recebe **apenas a primeira** que se aplica.
+Só o **nome** é obrigatório. Sem coluna de preço, a regra de preço não roda; sem estoque, as regras de estoque não rodam.
 
-| # | Grupo | Condição | Status | Estoque | Fica no catálogo? |
-|---|---|---|---|---|---|
-| 1 | iFood | Tabaco ou nicotina | | | Não, vai para **Proibidos iFood** |
-| 2 | iFood | Acessório de fumo sem tabaco | Inativo | sem alteração | Sim, marcado para revisar |
-| 3 | Loja | Palavra de remoção do perfil | | | Não, vai para **Removidos** |
-| 4 | Geral | Item de serviço (`TAXA`, `VALE`, `AVULSO`) | Inativo | 0 | Sim |
-| 5 | Geral | Estoque menor que zero | Inativo | 0 | Sim, marcado para conferir |
-| 6 | Geral | Estoque igual a zero | Inativo | 0 | Sim |
-| 7 | Geral | Estoque maior que zero | Ativo | sem alteração | Sim |
+## 2. Uma regra por produto
 
-A ordem importa:
+Cada produto recebe **a primeira** regra que se aplica.
 
-- Um cigarro com estoque negativo é tratado como **proibido** (regra 1), não como erro de estoque. Ele não vai para o app de qualquer forma.
-- A política do iFood vem antes das regras da loja. Um perfil não consegue liberar um produto proibido, só acrescentar restrições.
+| # | Regra | Situação | Estoque | Conferir? |
+|---|---|---|---|---|
+| 1 | Linha sem nome | Fora do catálogo | | |
+| 2 | Proibido pelo iFood: tabaco e nicotina, armas e munições, fogos | Fora do catálogo | | |
+| 3 | Palavra que a loja escolheu remover | Fora do catálogo | | |
+| 4 | Acessório de fumo (seda, piteira, filtro) | Inativo | mantém | Sim |
+| 5 | Vela com faísca (estrelinha) | Inativo | mantém | Sim |
+| 6 | Remédio, em loja que não é farmácia | Inativo | mantém | Sim |
+| 7 | Controle do caixa (taxa, vale, avulso) | Inativo | 0 | |
+| 8 | Preço vazio, zero ou negativo | Inativo | mantém | Sim |
+| 9 | Estoque negativo | Inativo | 0 | Sim |
+| 10 | Estoque zero ou vazio | Inativo | 0 | |
+| 11 | O resto | Ativo | mantém | |
 
-## Política do iFood
+A ordem importa: um cigarro com estoque negativo é **proibido** (regra 2), não erro de estoque, porque não pode ir para o app de jeito nenhum. E as regras do iFood vêm antes das da loja: um perfil acrescenta restrições, não libera o que é proibido.
 
-### Fonte
+## 3. Avisos
 
-O [guia oficial do iFood para parceiros](https://blog-parceiros.ifood.com.br/o-que-vender-no-ifood/), atualizado em 16/02/2026, proíbe cigarros, cigarros eletrônicos, charutos, narguilés e qualquer produto com tabaco ou nicotina na composição. O guia avisa que a política pode mudar sem comunicação prévia e que a lista completa fica no Portal do Parceiro, em **Políticas > Produtos proibidos e ilícitos**.
+Avisos aparecem na coluna `Atenção` e não mudam a situação.
 
-### Regra 1: proibidos
-
-Palavras padrão: `CIGARRO`, `CIGARRILHA`, `CHARUTO`, `TABACO`, `FUMO`, `PALHEIRO`, `RAPÉ`, `NICOTINA`, `CIGARRO ELETRÔNICO`, `VAPE`, `VAPER`, `PUFF DESCARTÁVEL`, `NARGUILÉ`, `ARGUILE`, `HOOKAH`, `ESSÊNCIA PARA NARGUILÉ`, além de marcas de cigarro eletrônico conhecidas (`IGNITE`, `ELFBAR`, `JUUL`).
-
-Os produtos saem do catálogo e vão para a aba **Proibidos iFood**, para a loja saber exatamente o que ficou de fora.
-
-### Regra 2: revisar
-
-Palavras padrão: `SEDA`, `PITEIRA`, `FILTRO SLIM`, `FILTRO EXTRA SLIM`, `FILTRO PARA CIGARRO`, `TABACARIA`, `DICHAVADOR`, `BOLADOR`, `CARVÃO PARA NARGUILÉ`.
-
-Esses itens não têm tabaco e não aparecem na lista resumida do guia. Como não dá para afirmar se são permitidos, o programa não decide: deixa o item **inativo**, mantém o estoque real e destaca a linha em amarelo. Depois de conferir no Portal do Parceiro, a loja pode ativar o item ou movê-lo para `extra_proibidas`.
-
-Alguns termos de revisão contêm uma palavra proibida, como `FILTRO PARA CIGARRO` e `CARVÃO PARA NARGUILÉ`. Para que eles não caiam na regra 1, o trecho que casou com a lista de revisão é desconsiderado antes de testar a lista de proibidos:
-
-| Nome | Resultado |
-|---|---|
-| Filtro para Cigarro 100un | revisar (o nome inteiro é um acessório) |
-| Carvão para Narguilé 1kg | revisar |
-| Kit Seda e Cigarro | proibido (sobra `CIGARRO` depois de tirar `SEDA`) |
-
-### Exceções
-
-Quando o nome tem uma destas palavras, as regras 1 e 2 não se aplicam: `SHAMPOO`, `CONDICIONADOR`, `CREME`, `SABONETE`, `FIO DENTAL`, `CHOCOLATE`, `BALA`, `DOCE`.
-
-| Nome | Sem exceção cairia em | Resultado |
+| Aviso | Quando | Conferir? |
 |---|---|---|
-| Shampoo Seda 325ml | revisar (`SEDA`) | segue as regras de estoque |
-| Condicionador Seda | revisar (`SEDA`) | segue as regras de estoque |
+| Bebida alcoólica | cerveja, vinho, vodka, cachaça... (menos "sem álcool", vinagre, molho) | |
+| Remédio em farmácia | farmácia marcada e nome de remédio | |
+| Código de barras inválido | código preenchido que não é EAN válido; o campo fica em branco | Sim |
+| Sem código de barras | campo vazio | |
+| Código repetido | o mesmo EAN em mais de um produto | Sim |
 
-Alguns produtos comuns nem chegam a casar, porque as palavras são específicas:
+O EAN é válido com 8, 12, 13 ou 14 dígitos e o dígito verificador certo. O `.0` que o Excel acrescenta a números é desfeito antes de conferir.
 
-| Nome | Por que não casa |
-|---|---|
-| Filtro de Café 103 | a lista tem `FILTRO SLIM`, não `FILTRO` sozinho |
-| Essência de Baunilha | a lista tem `ESSÊNCIA PARA NARGUILÉ`, não `ESSÊNCIA` sozinha |
-| Chocolate Cigarrinho | `CIGARRINHO` não é a palavra inteira `CIGARRO` |
-| Isqueiro Grande | isqueiro não está em nenhuma lista |
+## Como as palavras casam
 
-## Regras da loja
+- Sem acento e sem diferença entre maiúsculas e minúsculas: `Copão`, `COPAO` e `copão` são iguais.
+- Palavra inteira, aceitando plural com S: `CIGARRO` pega `CIGARROS`, mas não `CIGARRINHO`; `VALE` não pega `VALENTIM`.
+- `excecoes` desligam as regras de proibido e de conferir: `Shampoo Seda`, `Chocolate Cigarrinho`, `Filtro de Café`, `Arma de brinquedo`.
+- Um acessório com palavra proibida no nome (`Filtro para Cigarro`) é tratado como acessório, não como cigarro.
 
-### Regra 3: remover
+## Fonte da política
 
-Lista vazia por padrão. O perfil [`perfis/exemplo-conveniencia.toml`](../perfis/exemplo-conveniencia.toml) mostra o caso que deu origem ao projeto: bebidas montadas no balcão (`COPÃO`) que a loja decidiu não vender pelo app.
-
-## Controle de estoque e cadastro
-
-### Regra 4: itens de serviço
-
-Taxas, vales e lançamentos avulsos são usados no caixa, mas não são produtos. Ficam inativos e zerados em vez de excluídos, para que o histórico continue batendo com o sistema interno.
-
-### Regra 5: estoque negativo
-
-Normalmente é venda registrada sem entrada de mercadoria. Ativar esses itens faria o iFood vender algo que talvez não exista, então ficam inativos até alguém conferir a prateleira.
-
-### Regras 6 e 7: estoque zero e positivo
-
-Produto sem estoque fica cadastrado e inativo, para ser reativado quando chegar reposição. Com estoque, fica ativo.
-
-## Como as palavras são comparadas
-
-Antes de comparar, o nome do produto e as palavras passam por:
-
-1. remoção de acentos (`Narguilé` vira `NARGUILE`);
-2. conversão para maiúsculas;
-3. junção de espaços repetidos.
-
-A comparação usa **palavra inteira** e aceita o **plural com S**:
-
-| Nome | Palavra | Resultado |
-|---|---|---|
-| `CIGARROS MAÇO` | CIGARRO | casa (plural) |
-| `Sedas King Size` | SEDA | casa (plural) |
-| `Vale Presente R$50` | VALE | casa |
-| `Vinho Valentim Tinto` | VALE | não casa |
-| `copão vodka` | COPÃO | casa |
-
-## Códigos
-
-O iFood usa o código de barras (EAN) para identificar produtos. Um valor é considerado código de barras válido quando:
-
-- contém apenas dígitos, depois de remover um `.0` final que o Excel costuma acrescentar;
-- não é formado só por zeros.
-
-Valores como vazio, `0`, `000` e `7.89E+12` (notação científica, quando o Excel já perdeu os dígitos) são inválidos. Nesses casos o programa usa o **Código PLU/interno**. A coluna `Origem do código` informa de onde veio o valor:
-
-| Origem | Significado |
-|---|---|
-| `código de barras` | O EAN original era válido |
-| `código PLU` | Foi usado o código interno da loja |
-| `sem código` | Nenhum dos dois existia. A linha fica em amarelo |
-
-## Estoque
-
-O estoque é convertido para número aceitando os formatos `12`, `-3`, `2,5` e `1.234,5`. Textos que não são número viram `0`.
-
-## Canal
-
-Todo produto mantido recebe `iFood App` na coluna `Canal`. O valor pode ser trocado em `regras.canal_padrao`.
-
-## Mantendo as listas atualizadas
-
-Quando a política do iFood mudar:
-
-1. Atualize as listas em `ifood_cleaner/config.py` **e** em `web/rules.js`.
-2. Acrescente casos em `tests/test_rules.py` e `web/rules.test.mjs`.
-3. Atualize este documento e o `CHANGELOG.md`.
-
-Para uma mudança só na sua loja, prefira os campos `extra_*` do perfil, que não exigem mexer no código.
+[Guia público do iFood para parceiros](https://blog-parceiros.ifood.com.br/o-que-vender-no-ifood/), fevereiro de 2026: proíbe produtos com tabaco ou nicotina, armas e munições, fogos de artifício, medicamentos fora da legislação e a venda de bebida alcoólica para menores de 18 anos. A lista completa fica no Portal do Parceiro, em **Políticas > Produtos proibidos e ilícitos**. Por isso o que é duvidoso fica inativo para conferência, em vez de ser apagado.

@@ -1,8 +1,8 @@
-"""Limpador de planilha de produtos para importação no catálogo do iFood."""
+"""Limpa a planilha de produtos de qualquer loja e prepara o catálogo do iFood."""
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
-from .config import Config
-from .rules import limpar
+from .motor import Opcoes, decidir, detectar_colunas
+from .rules import Resultado, limpar
 
-__all__ = ["Config", "limpar", "__version__"]
+__all__ = ["Opcoes", "Resultado", "decidir", "detectar_colunas", "limpar", "__version__"]

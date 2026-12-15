@@ -1,0 +1,21 @@
+# Perfil de exemplo. Só escreva o que precisa mudar: o limpador já descobre
+# as colunas sozinho e aplica as regras gerais do iFood.
+#
+# Uso: ifood-cleaner produtos.xlsx -c perfis/exemplo.toml
+
+[colunas]
+# Só se a detecção automática errar. Campos: nome, preco, estoque,
+# codigo_barras, codigo_interno, status.
+# nome = "Descrição do item"
+
+[regras]
+# A loja é farmácia ou drogaria (remédios não ficam inativos)
+farmacia = false
+
+# Itens que a loja decidiu não vender pelo app
+palavras_remover = []
+
+# Acrescentam às listas padrão
+extra_proibidas = []
+extra_conferir = []
+extra_excecoes = []

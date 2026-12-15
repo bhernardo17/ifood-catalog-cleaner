@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ifood-catalog-cleaner"
-version = "2.0.0"
-description = "Limpa planilhas de produtos e prepara o catálogo para importação no iFood."
+version = "3.0.0"
+description = "Limpa a planilha de produtos de qualquer loja e prepara o catálogo do iFood."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Bhernardo Ramos Vieira" }]
 requires-python = ">=3.11"
 dependencies = ["pandas>=2.0", "openpyxl>=3.1"]
-keywords = ["ifood", "catalogo", "politica", "tabaco", "planilha", "excel", "automacao", "pandas"]
+keywords = ["ifood", "catalogo", "mercado", "farmacia", "planilha", "excel", "automacao", "pandas"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Natural Language :: Portuguese (Brazilian)",
@@ -30,6 +30,9 @@ Repository = "https://github.com/bhernardo17/ifood-catalog-cleaner"
 
 [tool.setuptools]
 packages = ["ifood_cleaner"]
+
+[tool.setuptools.package-data]
+ifood_cleaner = ["regras.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,298 @@
+{
+  "_sobre": "Regras compartilhadas pela versão Python (ifood_cleaner) e pela ferramenta web (web/src). Os testes das duas leem regras/casos.json e conferem que dão o mesmo resultado.",
+  "_fonte": "Blog oficial de parceiros do iFood (fev/2026): proíbe tabaco e nicotina, armas e munições, fogos de artifício, medicamentos fora da legislação e venda de bebida alcoólica para menores de 18 anos. A lista completa fica no Portal do Parceiro, em Políticas > Produtos proibidos e ilícitos.",
+  "colunas": {
+    "nome": [
+      "Descrição",
+      "Descrição do produto",
+      "Descricao produto",
+      "Nome",
+      "Nome do produto",
+      "Produto",
+      "Item",
+      "Mercadoria",
+      "Título"
+    ],
+    "preco": [
+      "Preço",
+      "Preço de venda",
+      "Preço venda",
+      "Preço unitário",
+      "Valor",
+      "Valor de venda",
+      "Valor venda",
+      "Vl venda",
+      "Vlr venda",
+      "PVP",
+      "Preço R$"
+    ],
+    "estoque": [
+      "Estoque",
+      "Estoque atual",
+      "Quantidade",
+      "Qtd",
+      "Qtde",
+      "Qtd atual",
+      "Saldo",
+      "Saldo estoque",
+      "Disponível"
+    ],
+    "codigo_barras": [
+      "Código de barras",
+      "Cod barras",
+      "Cód barras",
+      "Código EAN",
+      "EAN",
+      "EAN13",
+      "GTIN",
+      "Barras"
+    ],
+    "codigo_interno": [
+      "Código",
+      "Cod",
+      "Cód",
+      "Código interno",
+      "Código do produto",
+      "Código PLU",
+      "PLU",
+      "SKU",
+      "Referência",
+      "Ref",
+      "ID"
+    ],
+    "status": [
+      "Status",
+      "Situação",
+      "Ativo"
+    ]
+  },
+  "proibidos": [
+    {
+      "id": "tabaco",
+      "explicacao": "O iFood não permite vender produtos com tabaco ou nicotina.",
+      "palavras": [
+        "CIGARRO",
+        "CIGARRILHA",
+        "CHARUTO",
+        "TABACO",
+        "FUMO",
+        "PALHEIRO",
+        "RAPÉ",
+        "NICOTINA",
+        "CIGARRO ELETRÔNICO",
+        "VAPE",
+        "VAPER",
+        "POD DESCARTÁVEL",
+        "PUFF DESCARTÁVEL",
+        "NARGUILÉ",
+        "NARGUILE",
+        "ARGUILE",
+        "HOOKAH",
+        "ESSÊNCIA PARA NARGUILÉ",
+        "IGNITE",
+        "ELFBAR",
+        "ELF BAR",
+        "JUUL"
+      ]
+    },
+    {
+      "id": "armas",
+      "explicacao": "O iFood não permite vender armas, munições nem itens usados como arma.",
+      "palavras": [
+        "ARMA DE FOGO",
+        "ARMA DE PRESSÃO",
+        "MUNIÇÃO",
+        "CARTUCHO CALIBRE",
+        "SPRAY DE PIMENTA",
+        "SOCO INGLÊS",
+        "SIMULACRO"
+      ]
+    },
+    {
+      "id": "fogos",
+      "explicacao": "O iFood não permite vender fogos de artifício nem explosivos.",
+      "palavras": [
+        "FOGOS DE ARTIFÍCIO",
+        "FOGO DE ARTIFÍCIO",
+        "FOGOS",
+        "ROJÃO",
+        "TRAQUE",
+        "ESTALINHO",
+        "BUSCAPÉ",
+        "BOMBA JUNINA",
+        "EXPLOSIVO"
+      ]
+    }
+  ],
+  "conferir": [
+    {
+      "id": "acessorio_fumo",
+      "explicacao": "Acessório de fumo. Não está na lista resumida do iFood, mas pode ser barrado. Deixamos inativo: confira no Portal do Parceiro antes de ativar.",
+      "palavras": [
+        "SEDA",
+        "PITEIRA",
+        "FILTRO SLIM",
+        "FILTRO EXTRA SLIM",
+        "FILTRO PARA CIGARRO",
+        "TABACARIA",
+        "DICHAVADOR",
+        "BOLADOR",
+        "CARVÃO PARA NARGUILÉ"
+      ]
+    },
+    {
+      "id": "faisca",
+      "explicacao": "Vela ou item com faísca pode contar como fogos de artifício, que o iFood não permite. Deixamos inativo: confira no Portal do Parceiro antes de ativar.",
+      "palavras": [
+        "VELA ESTRELINHA",
+        "ESTRELINHA",
+        "VELA FAÍSCA",
+        "VELA SPARKLER",
+        "SPARKLER"
+      ]
+    },
+    {
+      "id": "medicamento",
+      "explicacao": "Parece um medicamento. O iFood só aceita remédios permitidos pela legislação. Deixamos inativo: confira antes de ativar.",
+      "explicacao_farmacia": "Medicamento: confira se ele pode ser vendido sem receita e se segue as regras do iFood para farmácias.",
+      "palavras": [
+        "DIPIRONA",
+        "NOVALGINA",
+        "PARACETAMOL",
+        "TYLENOL",
+        "IBUPROFENO",
+        "ADVIL",
+        "ALIVIUM",
+        "DORFLEX",
+        "NEOSALDINA",
+        "ANADOR",
+        "BUSCOPAN",
+        "ENGOV",
+        "EPOCLER",
+        "ESTOMAZIL",
+        "SONRISAL",
+        "MELHORAL",
+        "ASPIRINA",
+        "ÁCIDO ACETILSALICÍLICO",
+        "BENEGRIP",
+        "CIMEGRIPE",
+        "LORATADINA",
+        "OMEPRAZOL",
+        "AMOXICILINA",
+        "AZITROMICINA",
+        "DICLOFENACO",
+        "NIMESULIDA",
+        "COMPRIMIDO",
+        "CÁPSULA",
+        "ANTIBIÓTICO"
+      ]
+    }
+  ],
+  "avisos": [
+    {
+      "id": "alcool",
+      "explicacao": "Bebida alcoólica: o iFood proíbe a venda para menores de 18 anos. Confira as regras de bebidas no Portal do Parceiro.",
+      "palavras": [
+        "CERVEJA",
+        "CHOPP",
+        "CHOPE",
+        "VINHO",
+        "ESPUMANTE",
+        "CHAMPAGNE",
+        "PROSECCO",
+        "SIDRA",
+        "VODKA",
+        "WHISKY",
+        "WHISKEY",
+        "CACHAÇA",
+        "PINGA",
+        "GIN",
+        "RUM",
+        "TEQUILA",
+        "LICOR",
+        "CONHAQUE",
+        "SAQUÊ",
+        "VERMUTE",
+        "APERITIVO",
+        "CAMPARI",
+        "CATUABA",
+        "COROTE",
+        "SKOL BEATS",
+        "SMIRNOFF ICE",
+        "ABSINTO"
+      ],
+      "excecoes": [
+        "SEM ÁLCOOL",
+        "ZERO ÁLCOOL",
+        "VINAGRE",
+        "MOLHO",
+        "TEMPERO",
+        "AROMA"
+      ]
+    }
+  ],
+  "excecoes": [
+    "SHAMPOO",
+    "CONDICIONADOR",
+    "CREME",
+    "SABONETE",
+    "FIO DENTAL",
+    "CHOCOLATE",
+    "BOMBOM",
+    "BALA",
+    "DOCE",
+    "FILTRO DE CAFÉ",
+    "ESSÊNCIA DE BAUNILHA",
+    "BRINQUEDO"
+  ],
+  "servico": [
+    "TAXA",
+    "VALE",
+    "AVULSO"
+  ],
+  "evitar": {
+    "nome": [
+      "FORNECEDOR",
+      "MARCA",
+      "CATEGORIA",
+      "GRUPO",
+      "UNIDADE",
+      "REDUZIDA"
+    ],
+    "preco": [
+      "CUSTO",
+      "COMPRA",
+      "MÉDIO",
+      "PROMOCIONAL",
+      "ANTIGO"
+    ],
+    "estoque": [
+      "MÍNIMO",
+      "MÁXIMO",
+      "IDEAL"
+    ],
+    "codigo_barras": [],
+    "codigo_interno": [
+      "FORNECEDOR",
+      "NCM",
+      "CEST",
+      "CFOP",
+      "BARRAS",
+      "EAN",
+      "GTIN"
+    ],
+    "status": []
+  },
+  "textos": {
+    "sem_nome": "Linha sem nome de produto: retirada do catálogo.",
+    "removido_loja": "Retirado porque a loja escolheu não vender este item pelo app.",
+    "servico": "Parece um item de controle do caixa (taxa, vale, avulso), não um produto. Deixamos inativo e com estoque zero.",
+    "sem_preco": "Sem preço de venda. Deixamos inativo: preencha o preço antes de ativar.",
+    "estoque_negativo": "Estoque negativo, provavelmente um erro de lançamento no caixa. Zeramos e deixamos inativo: confira a contagem.",
+    "estoque_zero": "Sem estoque. Deixamos inativo até chegar reposição.",
+    "ativo": "Pronto para vender.",
+    "sem_codigo": "Sem código de barras. O produto entra, mas fica mais difícil de achar no app.",
+    "codigo_repetido": "Este código de barras aparece em mais de um produto. Confira se não é cadastro duplicado.",
+    "codigo_invalido": "Código de barras inválido ou estragado pelo Excel (como 7.89E+12). Deixamos em branco: confira na embalagem."
+  }
+}
